@@ -1,0 +1,13 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './main';
+import { storageKey } from './storage/repository';
+
+describe('workout user flow',()=>{
+ beforeEach(()=>{localStorage.clear();vi.restoreAllMocks();});
+ it('starts, logs a working set, completes once and restores persisted history',async()=>{const user=userEvent.setup();render(<App/>);await user.click(screen.getByRole('button',{name:/start workout/i}));expect(screen.getByRole('heading',{name:'Workout A'})).toBeInTheDocument();const weight=screen.getByRole('spinbutton',{name:/machine chest press set 1 weight/i});await user.type(weight,'25');await user.type(screen.getByRole('spinbutton',{name:/machine chest press set 1 reps/i}),'10');await user.click(screen.getByRole('checkbox',{name:/machine chest press set 1 complete/i}));await user.click(screen.getByRole('button',{name:/complete workout/i}));expect(await screen.findByText('Workout completed and saved.')).toBeInTheDocument();const saved=JSON.parse(localStorage.getItem(storageKey)!);expect(saved.sessions).toHaveLength(1);expect(saved.activeSession).toBeNull();expect(saved.sessions[0].exercises[0].loggedSets[0]).toMatchObject({weight:25,reps:10,completed:true});});
+ it('requires confirmation before finishing with no completed sets',async()=>{const user=userEvent.setup();const confirm=vi.spyOn(window,'confirm').mockReturnValue(false);render(<App/>);await user.click(screen.getByRole('button',{name:/start workout/i}));await user.click(screen.getByRole('button',{name:/complete workout/i}));expect(confirm).toHaveBeenCalled();expect(JSON.parse(localStorage.getItem(storageKey)!).sessions).toHaveLength(0);});
+ it('keeps the active session across reload and supports resume',async()=>{const user=userEvent.setup();const {unmount}=render(<App/>);await user.click(screen.getByRole('button',{name:/start workout/i}));unmount();render(<App/>);expect(screen.getByRole('button',{name:/resume workout/i})).toBeInTheDocument();});
+ it('shows an import error and leaves the existing data intact',async()=>{const user=userEvent.setup();render(<App/>);const before=localStorage.getItem(storageKey);await user.click(screen.getByRole('button',{name:'Settings'}));const input=screen.getByLabelText(/import backup/i) as HTMLInputElement;fireEvent.change(input,{target:{files:[new File(['{broken'], 'bad.json',{type:'application/json'})]}});expect(await screen.findByRole('status')).toHaveTextContent(/not valid JSON/i);expect(localStorage.getItem(storageKey)).toBe(before);});
+});
