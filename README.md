@@ -32,7 +32,7 @@ npm run build
 npm run preview
 ```
 
-The production build is written to `dist/`. Vite uses relative asset paths so it can be hosted from a GitHub Pages repository subpath. The app uses in-page navigation, so refreshing the app's root page works without deep-link rewrites.
+The production build is written to `dist/`. Vite emits content-hashed JavaScript and asset filenames, so each new bundle has a new URL and phones cannot reuse an old bundle under the same filename. The HTML entry page includes cache revalidation hints. Vite uses relative asset paths so it can be hosted from a GitHub Pages repository subpath. The app uses in-page navigation, so refreshing its root page works without deep-link rewrites. GitHub Pages controls the final HTTP cache headers, so the HTML refresh behavior ultimately follows its hosting cache policy.
 
 ## Deploy to GitHub Pages
 
